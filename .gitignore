@@ -1,0 +1,5 @@
+# Per-folder .gitignore files handle node_modules / dist / .env /.data.
+# This root file is a safety net for anything that lands at the top level.
+.DS_Store
+*.log
+.env

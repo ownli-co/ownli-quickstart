@@ -1,0 +1,36 @@
+{
+  "name": "ownli-quickstart-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prefab Node proxy for the Ownli React quickstart. Holds admin credentials server-side and exposes a minimal relay surface.",
+  "license": "MIT",
+  "author": "Ownli",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ownli-co/ownli-quickstart.git",
+    "directory": "quickstart-server"
+  },
+  "homepage": "https://docs.ownli.co",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "tsx src/server.ts",
+    "start:prod": "node dist/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
