@@ -13,7 +13,7 @@ export const seedVehicleRouter = Router();
 
 seedVehicleRouter.post('/', async (_req, res) => {
   try {
-    const created = await ownliAdminFetch('api/vehicles', {
+    const created = await ownliAdminFetch('api/vehicles/create/by-vin', {
       method: 'POST',
       body: JSON.stringify({
         userId: USER_ID,
