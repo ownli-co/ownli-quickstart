@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { seedVehicle } from './api/server';
+import { grantReward, seedVehicle, type GrantedReward } from './api/server';
 import {
   CONDITION_PHOTO_TYPES,
   POA_ADDRESS_TYPES,
@@ -216,6 +216,7 @@ export function App() {
             rewards={rewards}
             products={products}
             allRewards={allRewards}
+            onGranted={afterSubmitRefresh}
             onClaim={async (productId) => {
               try {
                 const result = await claimReward(productId);
@@ -816,6 +817,116 @@ function LockedMessage({ gate }: { gate: Gate }) {
 
 // ─── Rewards + Payouts ───────────────────────────────────────────────────
 
+function GrantRewardForm({ onGranted }: { onGranted: () => void }) {
+  const [amount, setAmount] = useState('5');
+  const [actionCode, setActionCode] = useState('demo.partner_action');
+  const [clientRef, setClientRef] = useState<string>(() => crypto.randomUUID());
+  const [status, setStatus] = useState<Status>('idle');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [last, setLast] = useState<GrantedReward | null>(null);
+
+  const submit = async () => {
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount < 1 || numericAmount > 100) {
+      setStatus('error');
+      setMsg('Amount must be a number between 1 and 100.');
+      return;
+    }
+    setStatus('loading');
+    setMsg('Granting reward…');
+    try {
+      const result = await grantReward({
+        amount: numericAmount,
+        actionCode,
+        clientReference: clientRef,
+      });
+      setLast(result);
+      setStatus('ok');
+      setMsg(
+        result.idempotentReplay
+          ? `Idempotent replay — returned existing reward ${result.id}.`
+          : `Granted ${result.id} for $${result.amount.toFixed(2)}.`,
+      );
+      onGranted();
+    } catch (err) {
+      setStatus('error');
+      setMsg(err instanceof Error ? err.message : 'Grant failed.');
+    }
+  };
+
+  return (
+    <div style={styles.grantWrap}>
+      <div style={styles.grantHead}>
+        <span style={styles.activityTitle}>Grant a reward (from your own system)</span>
+        <span style={sharedStyles.hint}>admin scope · proxied via server</span>
+      </div>
+      <div style={styles.grantGrid}>
+        <label>
+          <span style={sharedStyles.label}>Amount (USD)</span>
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            style={sharedStyles.input}
+            inputMode="decimal"
+            disabled={status === 'loading'}
+          />
+        </label>
+        <label>
+          <span style={sharedStyles.label}>Action code</span>
+          <input
+            value={actionCode}
+            onChange={(e) => setActionCode(e.target.value)}
+            style={sharedStyles.input}
+            maxLength={64}
+            disabled={status === 'loading'}
+          />
+        </label>
+        <label style={styles.grantClientRef}>
+          <span style={styles.grantLabelRow}>
+            <span style={sharedStyles.label}>Client reference</span>
+            <button
+              type="button"
+              onClick={() => setClientRef(crypto.randomUUID())}
+              style={styles.regenButton}
+              disabled={status === 'loading'}
+            >
+              Regenerate
+            </button>
+          </span>
+          <input
+            value={clientRef}
+            onChange={(e) => setClientRef(e.target.value)}
+            style={sharedStyles.input}
+            maxLength={128}
+            disabled={status === 'loading'}
+          />
+        </label>
+      </div>
+      <button
+        onClick={submit}
+        disabled={status === 'loading'}
+        style={{ ...sharedStyles.button, marginTop: 10, width: '100%' }}
+      >
+        {status === 'loading' ? 'Working…' : 'Grant reward'}
+      </button>
+      {msg && (
+        <p style={status === 'error' ? sharedStyles.error : sharedStyles.success}>{msg}</p>
+      )}
+      <p style={sharedStyles.hint}>
+        <code>POST api/rewards/grant</code> · idempotent on <code>clientReference</code>. Re-send
+        with the same reference for an idempotent replay; change the amount with the same reference
+        to see a 409.
+      </p>
+      {last && (
+        <details style={styles.debug}>
+          <summary style={styles.debugSummary}>Debug: last grant response</summary>
+          <pre style={styles.debugPre}>{JSON.stringify(last, null, 2)}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function RewardsCard({
   status,
   message,
@@ -823,6 +934,7 @@ function RewardsCard({
   products,
   allRewards,
   onClaim,
+  onGranted,
 }: {
   status: Status;
   message: string | null;
@@ -830,11 +942,13 @@ function RewardsCard({
   products: Product[];
   allRewards: Reward[];
   onClaim: (productId: string) => void;
+  onGranted: () => void;
 }) {
   const totalReward = rewards.reduce((s, r) => s + r.amount, 0);
   return (
     <section style={sharedStyles.card}>
       <h2 style={sharedStyles.cardTitle}>5. Rewards &amp; claim</h2>
+      <GrantRewardForm onGranted={onGranted} />
       {status === 'loading' && <p style={sharedStyles.note}>Loading…</p>}
       {status === 'error' && <p style={sharedStyles.error}>{message}</p>}
       {status === 'ok' && (
@@ -1013,6 +1127,33 @@ const styles: Record<string, CSSProperties> = {
     textDecoration: 'none',
   },
   activityWrap: { marginTop: 16, paddingTop: 14, borderTop: '1px solid #f3f4f6' },
+  grantWrap: { marginTop: 8, marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid #f3f4f6' },
+  grantHead: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 10,
+  },
+  grantGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: 10,
+  },
+  grantClientRef: { gridColumn: '1 / -1' },
+  grantLabelRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  regenButton: {
+    background: 'none',
+    border: 'none',
+    color: '#4f46e5',
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: 'pointer',
+    padding: 0,
+  },
   activityHead: {
     display: 'flex',
     justifyContent: 'space-between',

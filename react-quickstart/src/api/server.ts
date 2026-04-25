@@ -23,10 +23,50 @@ async function post<T>(path: string): Promise<T> {
   return resp.json() as Promise<T>;
 }
 
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const resp = await fetch(`${SERVER_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    let message = `${path} failed (${resp.status}): ${text || resp.statusText}`;
+    try {
+      const parsed = JSON.parse(text) as { error?: string };
+      if (parsed.error) message = parsed.error;
+    } catch {
+      /* not JSON, keep default */
+    }
+    throw new Error(message);
+  }
+  return resp.json() as Promise<T>;
+}
+
 export function fetchUserToken(): Promise<UserTokenResponse> {
   return post<UserTokenResponse>('/api/ownli/token');
 }
 
 export function seedVehicle(): Promise<SeededVehicle> {
   return post<SeededVehicle>('/api/demo/seed-vehicle');
+}
+
+export type GrantedReward = {
+  id: string;
+  userId: string;
+  amount: number;
+  type: 'Custom';
+  actionCode: string;
+  clientReference: string;
+  status: 'Confirmed';
+  dateRewarded: string;
+  idempotentReplay: boolean;
+};
+
+export function grantReward(args: {
+  amount: number;
+  actionCode: string;
+  clientReference: string;
+}): Promise<GrantedReward> {
+  return postJson<GrantedReward>('/api/demo/grant-reward', args);
 }
