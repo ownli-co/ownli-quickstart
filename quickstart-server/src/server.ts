@@ -4,6 +4,7 @@ import cors from 'cors';
 import { tokenRouter } from './routes/token.js';
 import { seedVehicleRouter } from './routes/seedVehicle.js';
 import { grantRewardRouter } from './routes/grantReward.js';
+import { marketplaceLinkRouter } from './routes/marketplaceLink.js';
 import { usersRouter } from './routes/users.js';
 import { vehiclesRouter } from './routes/vehicles.js';
 
@@ -26,6 +27,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/ownli/token', tokenRouter);
 app.use('/api/demo/seed-vehicle', seedVehicleRouter);
 app.use('/api/demo/grant-reward', grantRewardRouter);
+app.use('/api/demo/marketplace-link', marketplaceLinkRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/vehicles', vehiclesRouter);
 

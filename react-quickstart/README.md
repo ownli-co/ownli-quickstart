@@ -25,8 +25,9 @@ Start `../quickstart-server` in another terminal first — this app fetches its 
 7. **Proof of address** — document photo + address form + optional home photos. `POST api/photo/upload` ×(1–3), then `POST api/users/checkin/proof-of-address`.
 8. **Rewards** — `GET api/users/by-id/{userId}/rewards/confirmed` + `GET api/rewards/products` + `GET api/users/by-id/{userId}/rewards` (activity), then `POST api/users/by-id/{userId}/rewards/claim` to claim.
 9. **Payouts** — `GET api/users/by-id/{userId}/payouts` shows claim history.
+10. **Marketplace** — `GET api/marketplace/categories` (user scope) lists categories; clicking one calls `/api/demo/marketplace-link/{slug}` on the server, which proxies `POST api/marketplace/links/category/{slug}` (admin scope) and returns a one-time handoff URL the browser opens in a new tab.
 
-Everything from step 2 onward runs user-scope direct from the browser. Only step 1 (token) and step 3 (seed) involve the server.
+Everything from step 2 onward runs user-scope direct from the browser, except the marketplace handoff-link generation (step 10). Only step 1 (token), step 3 (seed), and step 10's link call involve the server.
 
 ## Environment
 

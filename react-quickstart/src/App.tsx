@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { grantReward, seedVehicle, type GrantedReward } from './api/server';
+import {
+  createCategoryLink,
+  grantReward,
+  seedVehicle,
+  type GrantedReward,
+} from './api/server';
 import {
   CONDITION_PHOTO_TYPES,
   POA_ADDRESS_TYPES,
@@ -9,6 +14,7 @@ import {
   getUserId,
   listAllRewards,
   listConfirmedRewards,
+  listMarketplaceCategories,
   listMyVehicles,
   listPayouts,
   listProducts,
@@ -17,6 +23,7 @@ import {
   submitProofOfAddressCheckin,
   uploadPhoto,
   type ConditionPhotoType,
+  type MarketplaceCategory,
   type Payout,
   type PoaAddressType,
   type PoaDocumentType,
@@ -230,6 +237,7 @@ export function App() {
             }}
           />
           {rewardsStatus === 'ok' && payouts.length > 0 && <PayoutsCard payouts={payouts} />}
+          <MarketplaceCard />
         </>
       )}
     </main>
@@ -1073,6 +1081,84 @@ function PayoutsCard({ payouts }: { payouts: Payout[] }) {
       </ul>
       <p style={sharedStyles.hint}>
         <code>GET api/users/by-id/{'{id}'}/payouts</code>
+      </p>
+    </section>
+  );
+}
+
+// ─── Marketplace ─────────────────────────────────────────────────────────
+
+function MarketplaceCard() {
+  const [status, setStatus] = useState<Status>('idle');
+  const [message, setMessage] = useState<string | null>(null);
+  const [categories, setCategories] = useState<MarketplaceCategory[]>([]);
+  const [openingSlug, setOpeningSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setStatus('loading');
+    listMarketplaceCategories()
+      .then((data) => {
+        if (!active) return;
+        setCategories(data);
+        setStatus('ok');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setMessage(err instanceof Error ? err.message : 'Failed to load categories.');
+        setStatus('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openCategory = async (slug: string) => {
+    setOpeningSlug(slug);
+    try {
+      const { url } = await createCategoryLink(slug);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Could not open marketplace.');
+    } finally {
+      setOpeningSlug(null);
+    }
+  };
+
+  return (
+    <section style={sharedStyles.card}>
+      <h2 style={sharedStyles.cardTitle}>7. Marketplace</h2>
+      <p style={sharedStyles.note}>
+        Hand the user off to Ownli's hosted marketplace for a category. The link is generated with
+        an admin token in <code>quickstart-server</code>, then opened in a new tab.
+      </p>
+      {status === 'loading' && <p style={sharedStyles.note}>Loading categories…</p>}
+      {status === 'error' && <p style={sharedStyles.error}>{message}</p>}
+      {status === 'ok' &&
+        (categories.length === 0 ? (
+          <p style={sharedStyles.note}>No marketplace categories available right now.</p>
+        ) : (
+          <ul style={styles.list}>
+            {categories.map((c) => (
+              <li key={c.id} style={styles.listItem}>
+                <div style={{ flex: 1 }}>
+                  <div style={styles.itemName}>{c.name}</div>
+                  {c.description && <div style={sharedStyles.note}>{c.description}</div>}
+                </div>
+                <button
+                  style={sharedStyles.button}
+                  onClick={() => void openCategory(c.slug)}
+                  disabled={openingSlug !== null}
+                >
+                  {openingSlug === c.slug ? 'Opening…' : 'Open'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+      <p style={sharedStyles.hint}>
+        <code>GET api/marketplace/categories</code> ·{' '}
+        <code>POST api/marketplace/links/category/{'{slug}'}</code> (admin)
       </p>
     </section>
   );

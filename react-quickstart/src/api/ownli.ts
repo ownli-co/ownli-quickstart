@@ -294,6 +294,23 @@ export function listProducts(): Promise<Product[]> {
   return authedFetch<Product[]>('api/rewards/products');
 }
 
+// ---------- Marketplace ----------
+
+export type MarketplaceCategory = {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  logo?: string;
+};
+
+// User-scope, so the browser can call it directly (like the other reads above).
+// Generating the per-category handoff link, however, is admin-scope and runs on
+// the server — see createCategoryLink in api/server.ts.
+export function listMarketplaceCategories(): Promise<MarketplaceCategory[]> {
+  return authedFetch<MarketplaceCategory[]>('api/marketplace/categories');
+}
+
 export async function claimReward(productId: string): Promise<{ claimUrl?: string }> {
   const { userId } = await getSession();
   return authedFetch<{ claimUrl?: string }>(

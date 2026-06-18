@@ -51,8 +51,9 @@ Open http://localhost:5173. You should see:
 4. **Proof of address** — document photo + address form + optional home photos.
 5. **Rewards & claim** — confirmed balance, pending/confirmed activity, products to claim against.
 6. **Payouts** — claim history.
+7. **Marketplace** — Ownli's marketplace categories; clicking one opens a hosted handoff URL in a new tab (link generated server-side with an admin token).
 
-Each card gates itself on the user's summary, so you'll only see the check-in options that are currently unlocked for your test user.
+Each check-in card gates itself on the user's summary, so you'll only see the check-in options that are currently unlocked for your test user.
 
 ## Architecture
 

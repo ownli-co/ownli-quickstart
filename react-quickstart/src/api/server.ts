@@ -70,3 +70,13 @@ export function grantReward(args: {
 }): Promise<GrantedReward> {
   return postJson<GrantedReward>('/api/demo/grant-reward', args);
 }
+
+export type MarketplaceLink = {
+  url: string;
+};
+
+// Admin-scope on Ownli, so it's proxied through the server. Returns a one-time
+// handoff URL the browser opens to enter Ownli's hosted marketplace.
+export function createCategoryLink(slug: string): Promise<MarketplaceLink> {
+  return post<MarketplaceLink>(`/api/demo/marketplace-link/${encodeURIComponent(slug)}`);
+}
